@@ -1,16 +1,25 @@
 ################################################################################
 # Create Cloud Connector VMSS
 ################################################################################
+locals {
+  # When true (and the region supports availability zones), deploy a SINGLE
+  # orchestrated VMSS spread across all specified zones instead of one
+  # single-zone VMSS per zone. Preserves the legacy per-zone behaviour by
+  # default so existing deployments are unaffected.
+  single_zonal_vmss = var.single_vmss_across_zones && local.zones_supported
+  vmss_count        = local.single_zonal_vmss ? 1 : (local.zones_supported ? length(var.zones) : 1)
+}
+
 # Create VMSS
 resource "azurerm_orchestrated_virtual_machine_scale_set" "cc_vmss" {
-  count                       = local.zones_supported ? length(var.zones) : 1
-  name                        = "${var.name_prefix}-ccvmss-${count.index + 1}-${var.resource_tag}"
+  count                       = local.vmss_count
+  name                        = local.single_zonal_vmss ? "${var.name_prefix}-ccvmss-${var.resource_tag}" : "${var.name_prefix}-ccvmss-${count.index + 1}-${var.resource_tag}"
   location                    = var.location
   resource_group_name         = var.resource_group
   platform_fault_domain_count = var.fault_domain_count
   sku_name                    = var.ccvm_instance_type
   encryption_at_host_enabled  = var.encryption_at_host_enabled
-  zones                       = local.zones_supported ? [element(var.zones, count.index)] : null
+  zones                       = local.single_zonal_vmss ? var.zones : (local.zones_supported ? [element(var.zones, count.index)] : null)
   zone_balance                = false
   user_data_base64            = base64encode(var.user_data)
   termination_notification {

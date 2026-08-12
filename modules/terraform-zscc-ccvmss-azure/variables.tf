@@ -138,6 +138,12 @@ variable "zones" {
   }
 }
 
+variable "single_vmss_across_zones" {
+  type        = bool
+  description = "When true (and the region supports availability zones), deploy a single orchestrated VMSS spread across all zones in the zones variable instead of one single-zone VMSS per zone. Instance count/floor is controlled by the vmss_*_ccs variables and applies across all zones."
+  default     = false
+}
+
 variable "managed_identity_id" {
   type        = string
   description = "ID of the User Managed Identity assigned to Cloud Connector VM"
