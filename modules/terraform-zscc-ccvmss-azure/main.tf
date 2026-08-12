@@ -3,23 +3,42 @@
 ################################################################################
 locals {
   # When true (and the region supports availability zones), deploy a SINGLE
-  # orchestrated VMSS spread across all specified zones instead of one
+  # orchestrated VMSS spread across ALL specified zones instead of one
   # single-zone VMSS per zone. Preserves the legacy per-zone behaviour by
   # default so existing deployments are unaffected.
-  single_zonal_vmss = var.single_vmss_across_zones && local.zones_supported
-  vmss_count        = local.single_zonal_vmss ? 1 : (local.zones_supported ? length(var.zones) : 1)
+  single_multizone_vmss = var.single_vmss_across_zones && local.zones_supported
+  vmss_count            = local.single_multizone_vmss ? 1 : (local.zones_supported ? length(var.zones) : 1)
+
+  # In single multi-zone mode count.index is always 0, so only the first
+  # element of the mgmt/service subnet lists is used. Guard against callers
+  # passing per-zone subnet lists (which would silently drop the others).
+  single_vmss_subnet_lists_valid = !local.single_multizone_vmss || (
+    length(var.mgmt_subnet_id) == 1 && length(var.service_subnet_id) == 1
+  )
+}
+
+# Fail fast if single multi-zone mode is enabled with per-zone subnet lists.
+resource "terraform_data" "single_vmss_subnet_validation" {
+  count = local.single_vmss_subnet_lists_valid ? 0 : 1
+
+  lifecycle {
+    precondition {
+      condition     = local.single_vmss_subnet_lists_valid
+      error_message = "When single_vmss_across_zones is true, mgmt_subnet_id and service_subnet_id must each contain exactly one subnet (a single VMSS spans all zones from one subnet)."
+    }
+  }
 }
 
 # Create VMSS
 resource "azurerm_orchestrated_virtual_machine_scale_set" "cc_vmss" {
   count                       = local.vmss_count
-  name                        = local.single_zonal_vmss ? "${var.name_prefix}-ccvmss-${var.resource_tag}" : "${var.name_prefix}-ccvmss-${count.index + 1}-${var.resource_tag}"
+  name                        = local.single_multizone_vmss ? "${var.name_prefix}-ccvmss-${var.resource_tag}" : "${var.name_prefix}-ccvmss-${count.index + 1}-${var.resource_tag}"
   location                    = var.location
   resource_group_name         = var.resource_group
   platform_fault_domain_count = var.fault_domain_count
   sku_name                    = var.ccvm_instance_type
   encryption_at_host_enabled  = var.encryption_at_host_enabled
-  zones                       = local.single_zonal_vmss ? var.zones : (local.zones_supported ? [element(var.zones, count.index)] : null)
+  zones                       = local.single_multizone_vmss ? var.zones : (local.zones_supported ? [element(var.zones, count.index)] : null)
   zone_balance                = false
   user_data_base64            = base64encode(var.user_data)
   termination_notification {

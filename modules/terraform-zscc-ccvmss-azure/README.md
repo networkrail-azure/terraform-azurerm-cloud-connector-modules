@@ -47,6 +47,7 @@ No modules.
 |------|------|
 | [azurerm_monitor_autoscale_setting.vmss_autoscale_setting](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/monitor_autoscale_setting) | resource |
 | [azurerm_orchestrated_virtual_machine_scale_set.cc_vmss](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/orchestrated_virtual_machine_scale_set) | resource |
+| [terraform_data.single_vmss_subnet_validation](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
 
 ## Inputs
 
@@ -89,6 +90,7 @@ No modules.
 | <a name="input_scheduled_scaling_vmss_min_ccs"></a> [scheduled\_scaling\_vmss\_min\_ccs](#input\_scheduled\_scaling\_vmss\_min\_ccs) | Minimum number of CCs in vmss for scheduled scaling profile. | `number` | `2` | no |
 | <a name="input_service_nsg_id"></a> [service\_nsg\_id](#input\_service\_nsg\_id) | Cloud Connector service interface nsg id | `string` | n/a | yes |
 | <a name="input_service_subnet_id"></a> [service\_subnet\_id](#input\_service\_subnet\_id) | Cloud Connector service subnet id | `list(string)` | n/a | yes |
+| <a name="input_single_vmss_across_zones"></a> [single\_vmss\_across\_zones](#input\_single\_vmss\_across\_zones) | When true, and the region supports availability zones AND zones\_enabled is true, deploy a single orchestrated VMSS spread across all zones in the zones variable instead of one single-zone VMSS per zone. Has no effect unless zones\_enabled is true. Instance count/floor is controlled by the vmss\_*\_ccs variables and applies across all zones. When enabled, mgmt\_subnet\_id and service\_subnet\_id must each contain exactly one subnet. | `bool` | `false` | no |
 | <a name="input_ssh_key"></a> [ssh\_key](#input\_ssh\_key) | SSH Key for instances | `string` | n/a | yes |
 | <a name="input_user_data"></a> [user\_data](#input\_user\_data) | Cloud Init data | `string` | n/a | yes |
 | <a name="input_vmss_default_ccs"></a> [vmss\_default\_ccs](#input\_vmss\_default\_ccs) | Default number of CCs in vmss. | `number` | `2` | no |
