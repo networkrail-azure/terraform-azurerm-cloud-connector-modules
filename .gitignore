@@ -4,6 +4,8 @@
 examples/**/.terraform/*
 examples/**/.terraform.*
 modules/**/.terraform.*
+!examples/**/.terraform.lock.hcl
+!modules/**/.terraform.lock.hcl
 
 # .tfstate files
 *.tfstate
